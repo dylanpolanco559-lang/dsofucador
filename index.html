@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>LX DESOFUSCADOR - CORREGIDO</title>
+    <style>
+        *{margin:0;padding:0;box-sizing:border-box;}
+        body{background:linear-gradient(135deg,#0a0e27,#1a1f3a);font-family:monospace;padding:20px;}
+        .container{max-width:1600px;margin:0 auto;}
+        .header{background:rgba(10,14,27,0.95);border-radius:20px;padding:20px;margin-bottom:20px;text-align:center;border:2px solid #00ff88;}
+        .lx-badge{background:linear-gradient(135deg,#00ff88,#00cc66);padding:10px 25px;border-radius:50px;font-weight:bold;font-size:1.8rem;color:#0a0e27;display:inline-block;}
+        .subtitle{color:#00ff88;margin-top:8px;}
+        .main-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;}
+        .panel{background:rgba(10,14,23,0.95);border-radius:20px;padding:20px;border:1px solid #00ff88;}
+        .panel-header{display:flex;justify-content:space-between;margin-bottom:15px;padding-bottom:10px;border-bottom:1px solid #00ff88;}
+        .panel-title{color:#00ff88;font-weight:bold;}
+        textarea{width:100%;height:500px;background:#070b14;border:1px solid #2a2f45;border-radius:12px;padding:15px;color:#e0e5ff;font-family:monospace;font-size:12px;resize:vertical;}
+        button{background:#2a2f45;border:1px solid #00ff88;color:white;padding:12px 20px;border-radius:10px;cursor:pointer;margin:5px;font-weight:bold;}
+        button:hover{background:#00ff88;color:#0a0e27;}
+        .btn-primary{background:#00ff88;color:#0a0e27;font-size:1rem;}
+        .progress-bar{width:100%;height:4px;background:#2a2f45;border-radius:2px;margin:10px 0;display:none;}
+        .progress-fill{width:0%;height:100%;background:#00ff88;border-radius:2px;}
+        .footer{text-align:center;padding:20px;color:#6c7293;margin-top:20px;}
+        .toast{position:fixed;bottom:20px;right:20px;background:#00ff88;color:#0a0e27;padding:10px 20px;border-radius:10px;animation:fadeOut 2s ease forwards;z-index:1000;}
+        @keyframes fadeOut{0%{opacity:1;}100%{opacity:0;visibility:hidden;}}
+        .loading{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);background:#0a0e27;border:2px solid #00ff88;border-radius:20px;padding:40px;text-align:center;z-index:2000;display:none;}
+        .spinner{width:40px;height:40px;border:4px solid #00ff88;border-top-color:transparent;border-radius:50%;animation:spin 1s linear infinite;margin:10px auto;}
+        @keyframes spin{0%{transform:rotate(0deg);}100%{transform:rotate(360deg);}}
+        .stats{background:#070b14;border-radius:8px;padding:10px;margin-top:10px;font-size:11px;color:#88ffaa;max-height:150px;overflow-y:auto;}
+        .options{display:flex;gap:8px;margin:15px 0;flex-wrap:wrap;justify-content:center;}
+        .option{display:flex;align-items:center;gap:5px;color:#8b93b0;font-size:11px;background:#1a1f35;padding:5px 10px;border-radius:8px;}
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <span class="lx-badge">LX DESOFUSCADOR</span>
+            <p class="subtitle">🔓 WeAreDevs | Octal | Hex | Unicode | Decimal | Base64</p>
+        </div>
+        <div class="main-grid">
+            <div class="panel">
+                <div class="panel-header"><div class="panel-title">📝 CÓDIGO OFUSCADO</div></div>
+                <textarea id="inputCode" placeholder="Pega el script ofuscado aquí..."></textarea>
+                <div class="options">
+                    <label class="option"><input type="checkbox" id="optOctal" checked> 🔢 Octal</label>
+                    <label class="option"><input type="checkbox" id="optHex" checked> 0️⃣ Hexadecimal</label>
+                    <label class="option"><input type="checkbox" id="optUnicode" checked> 🌐 Unicode</label>
+                    <label class="option"><input type="checkbox" id="optDecimal" checked> 🔢 Decimal</label>
+                    <label class="option"><input type="checkbox" id="optBase64" checked> 📦 Base64</label>
+                    <label class="option"><input type="checkbox" id="optWeAre" checked> 🔥 WeAreDevs</label>
+                </div>
+                <div class="progress-bar" id="progressBar"><div class="progress-fill" id="progressFill"></div></div>
+                <button class="btn-primary" onclick="desofuscarAhora()">🔓 DESOFUSCAR AHORA</button>
+                <button onclick="limpiarTodo()">🗑️ Limpiar</button>
+                <button onclick="cargarEjemplo()">📋 Ejemplo</button>
+                <button onclick="cargarWeAreExample()">🔥 Ejemplo WeAreDevs</button>
+            </div>
+            <div class="panel">
+                <div class="panel-header"><div class="panel-title">✅ CÓDIGO LEGIBLE</div></div>
+                <textarea id="outputCode" readonly placeholder="El script desofuscado aparecerá aquí..."></textarea>
+                <button onclick="copiarResultado()">📋 Copiar</button>
+                <button onclick="descargarResultado()">💾 Descargar .lua</button>
+                <div id="stats" class="stats"></div>
+            </div>
+        </div>
+        <div class="footer"><p>LX DESOFUSCADOR - Convierte WeAreDevs, octal, hex, unicode, decimal, base64 a texto legible</p></div>
+    </div>
+    <div id="loadingOverlay" class="loading"><div class="spinner"></div><h3>Desofuscando...</h3><p>Procesando script</p></div>
+
+    <script>
+        let statsData = { octal:0, hex:0, unicode:0, decimal:0, base64:0, weare:0 };
+        
+        function mostrarProgreso(p){
+            let bar = document.getElementById('progressBar');
+            let fill = document.getElementById('progressFill');
+            bar.style.display = 'block';
+            fill.style.width = p + '%';
+            if(p >= 100){
+                setTimeout(() => { bar.style.display = 'none'; }, 500);
+            }
+        }
+        
+        function mostrarMensaje(msg){
+            let toast = document.createElement('div');
+            toast.className = 'toast';
+            toast.textContent = msg;
+            document.body.appendChild(toast);
+            setTimeout(() => toast.remove(), 2500);
+        }
+        
+        function mostrarCarga(){ document.getElementById('loadingOverlay').style.display = 'flex'; }
+        function ocultarCarga(){ document.getElementById('loadingOverlay').style.display = 'none'; }
+        
+        function desofuscarAhora(){
+            let code = document.getElementById('inputCode').value;
+            if(!code || code.trim() === ''){
+                mostrarMensaje('❌ Pega código primero');
+                return;
+            }
+            
+            mostrarCarga();
+            mostrarProgreso(5);
+            statsData = { octal:0, hex:0, unicode:0, decimal:0, base64:0, weare:0 };
+            let resultado = code;
+            
+            setTimeout(() => {
+                try{
+                    // 1. Extraer loadstring
+                    mostrarProgreso(10);
+                    let loadMatch = resultado.match(/loadstring\(\[\[([\s\S]*?)\]\]\(\)/);
+                    if(loadMatch){
+                        resultado = loadMatch[1];
+                        statsData.weare++;
+                    }
+                    
+                    // 2. Octal (\102)
+                    if(document.getElementById('optOctal').checked){
+                        mostrarProgreso(25);
+                        let octalMatches = resultado.match(/\\(\d{3})/g);
+                        if(octalMatches) statsData.octal = octalMatches.length;
+                        resultado = resultado.replace(/\\(\d{3})/g, function(m, oct){
+                            let num = parseInt(oct, 8);
+                            if(!isNaN(num) && num > 0) return String.fromCharCode(num);
+                            return m;
+                        });
+                    }
+                    
+                    // 3. Hexadecimal (\x48)
+                    if(document.getElementById('optHex').checked){
+                        mostrarProgreso(40);
+                        let hexMatches = resultado.match(/\\x([0-9a-fA-F]{2})/g);
+                        if(hexMatches) statsData.hex = hexMatches.length;
+                        resultado = resultado.replace(/\\x([0-9a-fA-F]{2})/g, function(m, hex){
+                            let num = parseInt(hex, 16);
+                            if(!isNaN(num) && num > 0) return String.fromCharCode(num);
+                            return m;
+                        });
+                    }
+                    
+                    // 4. Unicode (\u0048)
+                    if(document.getElementById('optUnicode').checked){
+                        mostrarProgreso(55);
+                        let uniMatches = resultado.match(/\\u([0-9a-fA-F]{4})/g);
+                        if(uniMatches) statsData.unicode = uniMatches.length;
+                        resultado = resultado.replace(/\\u([0-9a-fA-F]{4})/g, function(m, hex){
+                            let num = parseInt(hex, 16);
+                            if(!isNaN(num) && num > 0) return String.fromCharCode(num);
+                            return m;
+                        });
+                    }
+                    
+                    // 5. Decimal string.char(108)
+                    if(document.getElementById('optDecimal').checked){
+                        mostrarProgreso(70);
+                        let decMatches = resultado.match(/string\.char\((\d+)\)/g);
+                        if(decMatches) statsData.decimal = decMatches.length;
+                        resultado = resultado.replace(/string\.char\((\d+)\)/g, function(m, num){
+                            let n = parseInt(num);
+                            if(!isNaN(n) && n > 0) return String.fromCharCode(n);
+                            return m;
+                        });
+                    }
+                    
+                    // 6. Base64
+                    if(document.getElementById('optBase64').checked){
+                        mostrarProgreso(85);
+                        let b64Matches = resultado.match(/"[A-Za-z0-9+\/=]{20,}"/g);
+                        if(b64Matches){
+                            statsData.base64 = b64Matches.length;
+                            for(let match of b64Matches){
+                                try{
+                                    let decodificado = atob(match.slice(1, -1));
+                                    if(decodificado.length > 0 && decodificado.length < 1000){
+                                        resultado = resultado.replace(match, '"' + decodificado + '"');
+                                    }
+                                }catch(e){}
+                            }
+                        }
+                    }
+                    
+                    // 7. WeAreDevs especial (strings con escapes)
+                    if(document.getElementById('optWeAre').checked){
+                        mostrarProgreso(95);
+                        let waMatches = resultado.match(/"([^"\\]*(?:\\.[^"\\]*)*)"/g);
+                        if(waMatches){
+                            for(let match of waMatches){
+                                let contenido = match.slice(1, -1);
+                                let decodificado = contenido.replace(/\\(\d{3})/g, function(m, oct){
+                                    let num = parseInt(oct, 8);
+                                    if(!isNaN(num) && num > 0) return String.fromCharCode(num);
+                                    return m;
+                                });
+                                if(decodificado !== contenido){
+                                    resultado = resultado.replace(match, '"' + decodificado + '"');
+                                    statsData.weare++;
+                                }
+                            }
+                        }
+                    }
+                    
+                    // Limpiar espacios extras
+                    resultado = resultado.replace(/\n\s*\n\s*\n/g, '\n\n');
+                    resultado = resultado.trim();
+                    
+                    mostrarProgreso(100);
+                    document.getElementById('outputCode').value = resultado;
+                    
+                    let total = statsData.octal + statsData.hex + statsData.unicode + statsData.decimal + statsData.base64 + statsData.weare;
+                    document.getElementById('stats').innerHTML = `
+                        ✅ <strong>DESOFUSCACIÓN COMPLETADA</strong><br>
+                        🔢 Octal: ${statsData.octal}<br>
+                        0️⃣ Hexadecimal: ${statsData.hex}<br>
+                        🌐 Unicode: ${statsData.unicode}<br>
+                        🔢 Decimal: ${statsData.decimal}<br>
+                        📦 Base64: ${statsData.base64}<br>
+                        🔥 WeAreDevs: ${statsData.weare}<br>
+                        ━━━━━━━━━━━━━━━━<br>
+                        ✅ TOTAL: ${total} caracteres convertidos
+                    `;
+                    
+                    if(total === 0){
+                        mostrarMensaje('⚠️ No se detectaron formatos ofuscados');
+                    } else {
+                        mostrarMensaje(`✅ Desofuscado: ${total} caracteres convertidos`);
+                    }
+                    ocultarCarga();
+                } catch(e){
+                    mostrarMensaje('❌ Error: ' + e.message);
+                    ocultarCarga();
+                }
+            }, 300);
+        }
+        
+        function copiarResultado(){
+            let output = document.getElementById('outputCode');
+            if(output.value === ''){
+                mostrarMensaje('❌ No hay resultado');
+                return;
+            }
+            output.select();
+            document.execCommand('copy');
+            mostrarMensaje('📋 Copiado');
+        }
+        
+        function descargarResultado(){
+            let output = document.getElementById('outputCode');
+            if(output.value === ''){
+                mostrarMensaje('❌ No hay código');
+                return;
+            }
+            let blob = new Blob([output.value], {type: 'text/plain'});
+            let link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.download = 'desofuscado.lua';
+            link.click();
+            URL.revokeObjectURL(link.href);
+            mostrarMensaje('💾 Descargado');
+        }
+        
+        function limpiarTodo(){
+            document.getElementById('inputCode').value = '';
+            document.getElementById('outputCode').value = '';
+            document.getElementById('stats').innerHTML = '';
+            mostrarMensaje('🗑️ Limpiado');
+        }
+        
+        function cargarEjemplo(){
+            document.getElementById('inputCode').value = `-- Ejemplo con octal
+local texto = "\\102\\111\\114"
+local hex = "\\x48\\x6f\\x6c\\x61"
+local uni = "\\u0048\\u006f"
+print(texto, hex, uni)`;
+            mostrarMensaje('📝 Ejemplo cargado');
+        }
+        
+        function cargarWeAreExample(){
+            document.getElementById('inputCode').value = `--[[ WeAreDevs Obfuscated Example ]]
+local a = {"\\070\\115\\121","\\102\\107\\097"}
+local function b(c) return a[c] end
+local d = b(1)
+print(d)`;
+            mostrarMensaje('🔥 Ejemplo WeAreDevs cargado');
+        }
+    </script>
+</body>
+</html>
